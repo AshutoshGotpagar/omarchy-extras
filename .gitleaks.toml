@@ -1,0 +1,7 @@
+# gitleaks: the default rules, plus one exception.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "RSA-2048 public keys. An extension's manifest \"key\" is public by design: it fixes the extension ID."
+regexes = ['''^MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA[A-Za-z0-9+/]+={0,2}$''']

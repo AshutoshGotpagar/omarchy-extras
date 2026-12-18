@@ -26,6 +26,8 @@ Only what someone needs to use or understand a tool:
   and any personal string from the maintainer's machine (a private denylist kept outside the repo,
   the switcher's stored account names, Chromium's signed-in names, the user and host name).
   Turn it on once per clone: `git config core.hooksPath .githooks`.
+- **The one key in the repo** is the switcher extension's public `key` in `manifest.json`. It's public by design (it fixes
+  the extension ID), and `.gitleaks.toml` allows RSA public keys only. Its private key is never in the repo.
 - **Commits** use a GitHub noreply email, never a real one. The hook checks this.
 - **On GitHub:** the `Check sharing` workflow runs the same check on every push, plus gitleaks over the whole history.
 - **Screenshots and recordings** use test accounts or blur the avatars, names and feed.
