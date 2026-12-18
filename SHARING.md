@@ -24,7 +24,7 @@ Only what someone needs to use or understand a tool:
 - **Before every commit:** `.githooks/pre-commit` runs `scripts/check-sharing.sh`. It refuses
   home paths, email addresses, private keys, tokens and channel IDs, files that hold browser data or state,
   and any personal string from the maintainer's machine (a private denylist kept outside the repo,
-  the switcher's stored account names, Chromium's signed-in names, the user and host name).
+  the switcher's stored account names, Chromium's signed-in names, the Linux user name).
   Turn it on once per clone: `git config core.hooksPath .githooks`.
 - **The one key in the repo** is the switcher extension's public `key` in `manifest.json`. It's public by design (it fixes
   the extension ID), and `.gitleaks.toml` allows RSA public keys only. Its private key is never in the repo.
