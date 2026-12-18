@@ -1,0 +1,60 @@
+/* Active state: the player covers the whole window, everything else is hidden. */
+html.ytwf-on,
+html.ytwf-on body {
+  overflow: hidden !important;
+}
+
+html.ytwf-on #masthead-container,
+html.ytwf-on ytd-mini-guide-renderer,
+html.ytwf-on tp-yt-app-drawer {
+  display: none !important;
+}
+
+/* Ancestors of the player must not create a containing block, or position:fixed breaks. */
+html.ytwf-on .ytwf-ancestor {
+  transform: none !important;
+  filter: none !important;
+  contain: none !important;
+  will-change: auto !important;
+}
+
+html.ytwf-on #movie_player {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  z-index: 2147483646 !important;
+  background: #000 !important;
+}
+
+html.ytwf-on #movie_player .html5-video-container,
+html.ytwf-on #movie_player video.html5-main-video {
+  width: 100% !important;
+  height: 100% !important;
+  left: 0 !important;
+  top: 0 !important;
+}
+
+html.ytwf-on #movie_player video.html5-main-video {
+  object-fit: contain !important;
+}
+
+/* The button itself: center the icon the way YouTube's own buttons do. */
+.ytwf-button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  vertical-align: top !important;
+  padding: 0 !important;
+}
+
+.ytwf-button svg {
+  width: 24px;
+  height: 24px;
+  fill: #fff;
+  display: block;
+}

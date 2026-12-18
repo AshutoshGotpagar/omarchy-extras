@@ -1,0 +1,8 @@
+# Never commit keys, state or browser data (see SHARING.md).
+*.pem
+*.key
+*.crx
+accounts.json
+main-prefs.json
+__pycache__/
+.env*

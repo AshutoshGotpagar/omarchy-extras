@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube Window Fill",
+  "version": "1.0.0",
+  "description": "Adds a player button that fills the browser window with the video (fullscreen look, without leaving the window).",
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*", "https://m.youtube.com/*"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

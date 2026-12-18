@@ -1,0 +1,66 @@
+#yta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 16px;
+}
+
+.yta-avatar {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--yt-spec-badge-chip-background, rgba(128, 128, 128, 0.2));
+  color: var(--yt-spec-text-primary, currentColor);
+  font: 500 18px/1 Roboto, Arial, sans-serif;
+  cursor: pointer;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  transition: transform 120ms ease, opacity 120ms ease, border-color 120ms ease;
+}
+
+.yta-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.yta-avatar:hover {
+  transform: scale(1.08);
+}
+
+/* The account this window belongs to. */
+.yta-avatar.yta-current {
+  border-color: var(--yt-spec-text-primary, #fff);
+  cursor: default;
+  transform: none;
+}
+
+/* Not opened yet: opens on first click, then stays loaded. */
+.yta-avatar.yta-cold img {
+  opacity: 0.55;
+}
+
+.yta-avatar.yta-add {
+  opacity: 0.7;
+}
+
+.yta-avatar.yta-add:hover {
+  opacity: 1;
+}
+
+/* Opening an account that wasn't open yet: it loads out of sight first. */
+.yta-avatar.yta-loading {
+  animation: yta-pulse 900ms ease-in-out infinite;
+}
+
+@keyframes yta-pulse {
+  50% {
+    transform: scale(0.85);
+    opacity: 0.6;
+  }
+}
