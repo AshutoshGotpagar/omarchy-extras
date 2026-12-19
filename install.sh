@@ -87,7 +87,7 @@ install_youtube_accounts() {
   rm -rf "$dst"
   mkdir -p "$dst"
   cp -a "$src/extension" "$src/host" "$dst/"
-  chmod 755 "$dst/host/yt-accounts-host"
+  chmod 755 "$dst/host/yt-accounts-host" "$dst/host/yt-open"
   say "copied the extension and helper to $dst"
 
   # Native messaging host: tells Chromium where the helper is and which extension may talk to it.
@@ -110,23 +110,24 @@ PY
   say "added the extension to --load-extension in $FLAGS"
 
   backup "$HYPR/youtube_accounts.lua"
-  cp "$src/hypr/youtube_accounts.lua" "$HYPR/youtube_accounts.lua"
+  sed "s|@YT_OPEN@|$dst/host/yt-open|" "$src/hypr/youtube_accounts.lua" >"$HYPR/youtube_accounts.lua"
   if ! grep -q 'require("hypr.youtube_accounts")' "$HYPR/hyprland.lua"; then
     backup "$HYPR/hyprland.lua"
     printf '\n-- YouTube account switcher (omarchy-extras)\nrequire("hypr.youtube_accounts")\n' >>"$HYPR/hyprland.lua"
   fi
   say "installed $HYPR/youtube_accounts.lua and required it from hyprland.lua"
 
-  # The YouTube launcher always starts the main account, Chromium profile "Default".
+  # The YouTube launcher always starts the main account, Chromium profile "Default", through yt-open,
+  # which first copies in the newest extension settings.
   local desktop=$APPS/YouTube.desktop
   if [[ -f $desktop ]]; then
-    if ! grep -q -- '--profile-directory=Default' "$desktop"; then
+    if ! grep -qx "Exec=$dst/host/yt-open" "$desktop"; then
       backup "$desktop"
-      sed -i '/^Exec=/ s|$| --profile-directory=Default|' "$desktop"
+      sed -i "s|^Exec=.*|Exec=$dst/host/yt-open|" "$desktop"
     fi
   else
     mkdir -p "$APPS"
-    cp "$src/YouTube.desktop" "$desktop"
+    sed "s|@YT_OPEN@|$dst/host/yt-open|" "$src/YouTube.desktop" >"$desktop"
   fi
   say "pointed the YouTube launcher at the main account"
 }

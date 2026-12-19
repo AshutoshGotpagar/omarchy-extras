@@ -12,7 +12,8 @@ Install from the repo's root folder with `./install.sh`, then quit Chromium comp
 - **`+`** adds an account. It opens a new Chromium profile on Google sign-in, and the account joins the row by itself.
 - An account opens the first time you switch to it. Nothing is preloaded. It loads out of sight and swaps in once its page is ready.
 - It acts like one app: one window you can tile next to other apps, and closing it closes every account.
-- The YouTube launcher and `Super + Shift + Y` always start the main account, Chromium profile `Default`.
+- The YouTube launcher and `Super + Shift + Y` always start the main account, Chromium profile `Default`,
+  through `host/yt-open`, which first copies in the newest extension settings.
 
 ## How it works
 
@@ -28,8 +29,10 @@ Install from the repo's root folder with `./install.sh`, then quit Chromium comp
 - **Extension** (`extension/`, Manifest V3, loaded in every profile through `--load-extension` in `~/.config/chromium-flags.conf`):
   - `content.js` draws the avatar row and reads the signed-in account from YouTube's `/getAccountSwitcherEndpoint`.
     To learn which profile its window is, it puts a one-off marker in the page title for the helper to find.
-  - `background.js` talks to the native helper. The public `key` in `manifest.json` fixes the extension's ID,
-    which the native helper's registration allows.
+  - `worker.js` talks to the native helper and syncs YouTube's settings. The public `key` in `manifest.json` fixes the
+    extension's ID, which the native helper's registration allows.
+  - Chromium can keep running a cached copy of an old service worker, even across restarts. So `worker.js` has a `VERSION`
+    that must match `"version"` in `manifest.json`; if they differ, it reloads the extension once. Bump both when you change it.
 - **Native helper** (`host/yt-accounts-host`, Python, registered in `~/.config/chromium/NativeMessagingHosts/com.local.yt_accounts.json`):
   keeps the account list in `~/.local/state/yt-accounts/accounts.json`, opens accounts with
   `omarchy-launch-webapp … --profile-directory=…`, and switches through `hyprctl eval "yta.switch(…)"`.
@@ -37,12 +40,16 @@ Install from the repo's root folder with `./install.sh`, then quit Chromium comp
 ## Settings across accounts
 
 - **YouTube's own settings** (theme, language, Restricted Mode) live in YouTube's `PREF` cookie, separately in each profile.
-  They follow the main account live: the main account's extension sends each change to the helper, which pushes it to
-  the other accounts. The theme changes in place, without a reload.
-- **Extension settings:** if you use Unhook or SponsorBlock, `host/ext_sync.py` copies their settings from the main
-  account into an account just before it opens. Each account's own settings are backed up once to
-  `~/.local/state/yt-accounts/backup/`. A change in the main account reaches the others after the next Chromium restart,
-  because Chromium keeps a profile's settings locked until it quits.
+  Change them in any account and every other open account follows, live. Each account's extension reports changes to the
+  helper, which keeps a change only from the account in front, once it has finished opening (YouTube also rewrites `PREF`
+  by itself in background windows and while a page loads), and pushes it to every account. Settings are compared as a set,
+  so a value never bounces between accounts. The theme changes in place, without a reload.
+- **Extension settings:** if you use Unhook or SponsorBlock, change them in any account; the newest change wins.
+  `host/ext_sync.py` copies them into an account just before it opens. It compares the values in each account's settings
+  databases (`host/leveldb_read.py`, read-only), ignoring SponsorBlock's counters, and remembers in
+  `~/.local/state/yt-accounts/ext-settings.json` what each account held, so it can tell which account you changed last.
+  Each account's own settings are backed up once to `~/.local/state/yt-accounts/backup/`. A change reaches the others after
+  the next Chromium restart, because Chromium keeps a profile's settings locked until it quits.
 - **Same extensions in every account:** Chromium installs extensions per profile, so a new account starts without your
   extensions. To give every profile the same ones automatically, see [Chromium policy](chromium-policy.md).
 
@@ -55,7 +62,7 @@ and, for a new account, opening Google's sign-in page.
 - **Extension permissions:** `nativeMessaging` (to talk to the local helper), `cookies` (to read and write YouTube's
   `PREF` cookie, the settings sync), `storage`, and access to `*.youtube.com` only.
 - **Stored locally,** in `~/.local/state/yt-accounts/`: each account's display name, handle, avatar URL and profile
-  folder, the main account's `PREF` value, and backups of each account's original settings. `./uninstall.sh --purge` deletes it.
+  folder, the shared `PREF` value, which extension settings each account held, and backups of each account's original settings. `./uninstall.sh --purge` deletes it.
 - **The native helper** only runs `hyprctl` and `omarchy-launch-webapp`, and reads and writes the files above and the
   Unhook and SponsorBlock settings folders inside your Chromium profiles.
 

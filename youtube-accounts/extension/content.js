@@ -58,9 +58,9 @@
 
   // --- Same YouTube preferences in every account --------------------------
   // YouTube keeps its own settings (theme, language, Restricted Mode, ...) in
-  // the PREF cookie, per profile. The main account's value is pushed here by
-  // background.js; apply it, switching the theme in place if it differs.
-  const MAIN = "Default";
+  // the PREF cookie, per profile. The latest change, from whichever account you
+  // made it in, is pushed here by worker.js; apply it, switching the theme in
+  // place if it differs.
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const readPref = () => {
     const m = document.cookie.match(/(?:^|;\s*)PREF=([^;]*)/);
@@ -79,12 +79,15 @@
     return f6 & 0x400 ? "on" : f6 & 0x80000 ? "off" : "device";
   };
 
+  // The same settings can come in a different order; compare them as a set.
+  const same = (a, b) => (a || "").split("&").filter(Boolean).sort().join("&") === (b || "").split("&").filter(Boolean).sort().join("&");
+
   let prefChain = Promise.resolve();
   function applyMainPrefs(pref) {
-    if (pref === undefined || !me || !me.app || !me.profile || me.profile === MAIN) return;
+    if (pref === undefined || !me || !me.app || !me.profile) return;
     prefChain = prefChain.then(async () => {
       const current = readPref();
-      if (current === pref) return;
+      if (same(current, pref)) return;
       ask({ cmd: "backup_prefs", profile: me.profile, pref: current }); // kept once, by the helper
       const want = themeOf(pref);
       if (themeOf(current) !== want) {
@@ -159,7 +162,7 @@
     me = await identify();
     if (!me.app || !me.profile) return; // a normal browser tab, not the YouTube app
 
-    // Tell the extension which profile this is; it answers with the main account's preferences.
+    // Tell the extension which profile this is; it answers with the shared preferences.
     ask({ cmd: "iam", profile: me.profile }).then((r) => applyMainPrefs(r.pref));
 
     const account = await signedInAccount();

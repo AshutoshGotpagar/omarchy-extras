@@ -14,7 +14,7 @@
 --     animation and without moving the mouse pointer.
 --   * Closing the account in the slot closes all of them.
 --
--- The helper (~/.local/share/yt-accounts/host/yt-accounts-host) calls
+-- The helper (host/yt-accounts-host) calls
 -- yta.switch() through `hyprctl eval`.
 
 local HIDDEN = "special:youtube-accounts"
@@ -222,6 +222,7 @@ o.rebind("SUPER + SHIFT + Y", "YouTube", function()
   if waiting then
     bring_in(waiting)
   else
-    hl.dispatch(hl.dsp.exec_cmd("omarchy-launch-webapp https://youtube.com/ --profile-directory=Default"))
+    -- yt-open copies in the newest extension settings, then opens the main account (install.sh fills in its path).
+    hl.dispatch(hl.dsp.exec_cmd("@YT_OPEN@"))
   end
 end)

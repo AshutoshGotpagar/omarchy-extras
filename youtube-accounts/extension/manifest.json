@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "YouTube Accounts",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Switch between YouTube accounts from the YouTube header. Each account runs in its own Chromium profile and stays loaded.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxHoWkqS/uhe5zJVauhjYeXxaYOvNcPoNgprLE9Nl5HclEwoi3fJTvVdJQUrfus+up6AlVOYK/QT23+QW5qgvNs/fKLIkQtgK5JxOwswP43eADYpibCyiBEozdY0Hm6k3i1uNYrtKHqztqsvsSa0eGyRP1I1lyr2va3XPeniH8psroxuv/CodScivcWAX6V2+wRj+zxIj5itT59cHUO92f+V658vzBBk1zBYmCbB/YkEBtpZTgIdFR/Bti3VQzMULqUx8kcigwYt6CsT35Bx1agYsfO0bn7M1XBDpRnPntPdOJ+CQIqPVGavEzGrFRg/E5BQg8gh84nR2e9J/kwiwIwIDAQAB",
   "permissions": [
@@ -10,7 +10,7 @@
     "cookies"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "worker.js"
   },
   "content_scripts": [
     {

@@ -22,6 +22,7 @@ REGISTRY = os.path.join(STATE_DIR, "accounts.json")
 LOG = os.path.join(STATE_DIR, "host.log")
 CHROMIUM_DIR = os.path.expanduser("~/.config/chromium")
 CLASS_PREFIX = "chrome-youtube.com__-"
+MAIN_PROFILE = "Default"  # the main account: holds the settings first
 YOUTUBE_URL = "https://youtube.com/"
 
 
@@ -233,34 +234,61 @@ def cmd_remove(msg):
 
 # --- Same YouTube preferences in every account --------------------------------
 # YouTube keeps its own settings (theme, language, Restricted Mode, ...) in the
-# PREF cookie of each profile. The main account reports its value here; the other
-# accounts hold a "watch" connection open and get it pushed as soon as it changes.
-MAIN_PREFS = os.path.join(STATE_DIR, "main-prefs.json")
+# PREF cookie of each profile. Every account reports changes here; the latest one
+# from the account in front is kept, and every account holds a "watch" connection
+# open and gets it pushed as soon as it changes.
+PREFS = os.path.join(STATE_DIR, "prefs.json")
+OLD_MAIN_PREFS = os.path.join(STATE_DIR, "main-prefs.json")  # before 2026-12-19: main account only
 PREFS_BACKUP_DIR = os.path.join(STATE_DIR, "backup", "prefs")
 
 
-def read_main_prefs():
-    try:
-        with open(MAIN_PREFS) as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return None
+def read_prefs():
+    for path in (PREFS, OLD_MAIN_PREFS):
+        try:
+            with open(path) as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            continue
+    return None
 
 
-def cmd_set_main_prefs(msg):
-    data = {"pref": msg.get("pref")}
-    if read_main_prefs() != data:
-        os.makedirs(STATE_DIR, exist_ok=True)
-        tmp = MAIN_PREFS + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump(data, f)
-        os.replace(tmp, MAIN_PREFS)
-        log("main prefs", data["pref"])
-    return {"ok": True}
+def same_pref(a, b):
+    # YouTube writes the same settings in different orders; compare them as a set.
+    def parts(v):
+        return sorted(p for p in (v or "").split("&") if p)
+    return parts(a) == parts(b)
+
+
+def in_front(profile):
+    win = hypr_json("activewindow")
+    return isinstance(win, dict) and win.get("class") == class_for(profile)
+
+
+def cmd_set_prefs(msg):
+    profile = msg.get("profile") or ""
+    pref = msg.get("pref")
+    current = read_prefs()
+    if current is not None and same_pref(current.get("pref"), pref):
+        return {"ok": True, "changed": False}
+    # YouTube also rewrites PREF on its own, in windows you aren't using and while a
+    # page loads; only a change in the account in front, once it's open, is yours.
+    # The very first value comes from the main account.
+    first = current is None and profile == MAIN_PROFILE
+    if not first and (not in_front(profile) or recently_pending(profile, 20)):
+        return {"ok": True, "changed": False}
+    os.makedirs(STATE_DIR, exist_ok=True)
+    tmp = PREFS + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump({"pref": pref, "from": profile, "at": time.strftime("%F %T")}, f)
+    os.replace(tmp, PREFS)
+    if os.path.exists(OLD_MAIN_PREFS):
+        os.remove(OLD_MAIN_PREFS)
+    log("prefs from", profile, pref)
+    return {"ok": True, "changed": True}
 
 
 def cmd_backup_prefs(msg):
-    # The account's own PREF from before it first took the main account's, kept once.
+    # The account's own PREF from before it first took the shared one, kept once.
     profile = msg.get("profile") or ""
     if not profile or "/" in profile:
         return {"ok": False}
@@ -274,15 +302,15 @@ def cmd_backup_prefs(msg):
 
 
 def cmd_watch(_msg):
-    """Long-lived: push the main account's PREF now and whenever it changes.
+    """Long-lived: push the shared PREF now and whenever it changes.
 
     Runs until Chromium closes the connection (stdin reaches end of file)."""
     last = object()
     while True:
-        data = read_main_prefs()
-        if data is not None and data != last:
-            send_message(data)
-            last = data
+        data = read_prefs()
+        if data is not None and data.get("pref") != last:
+            send_message({"pref": data.get("pref")})
+            last = data.get("pref")
         ready, _, _ = select.select([sys.stdin.buffer], [], [], 0.5)
         if ready and not sys.stdin.buffer.read1(65536):
             return None
@@ -295,7 +323,7 @@ COMMANDS = {
     "switch": cmd_switch,
     "add": cmd_add,
     "remove": cmd_remove,
-    "set_main_prefs": cmd_set_main_prefs,
+    "set_prefs": cmd_set_prefs,
     "backup_prefs": cmd_backup_prefs,
     "watch": cmd_watch,
 }

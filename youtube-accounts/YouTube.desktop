@@ -1,7 +1,7 @@
 [Desktop Entry]
 Version=1.0
 Name=YouTube
-Exec=omarchy-launch-webapp https://youtube.com/ --profile-directory=Default
+Exec=@YT_OPEN@
 StartupWMClass=chrome-youtube.com__-Default
 Terminal=false
 Type=Application

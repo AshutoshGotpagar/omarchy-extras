@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Open the main YouTube account (the app launcher's YouTube entry runs this).
+
+Before Chromium loads the main account, give it the newest extension settings,
+in case they were last changed in another account. Then start the app as before.
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import ext_sync  # noqa: E402
+
+PROFILE = "Default"
+LOG = os.path.expanduser("~/.local/state/yt-accounts/host.log")
+
+
+def log(*parts):
+    import time
+    try:
+        with open(LOG, "a") as f:
+            f.write(time.strftime("%F %T ") + " ".join(str(p) for p in parts) + "\n")
+    except OSError:
+        pass
+
+
+try:
+    ext_sync.copy_into(PROFILE, log)  # does nothing while the profile is already open
+except Exception as e:  # never stand between you and YouTube
+    log("sync: error before opening", PROFILE, repr(e))
+os.execvp("omarchy-launch-webapp", ["omarchy-launch-webapp", "https://youtube.com/", f"--profile-directory={PROFILE}"])
